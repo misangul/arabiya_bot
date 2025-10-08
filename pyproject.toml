@@ -1,0 +1,17 @@
+[project]
+name = "tgchat-core"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "openai>=1.40",
+  "pydantic>=2",
+  "pydantic-settings",
+  "aiogram>=3",
+  "httpx",
+]
+
+[tool.uv]
+
+

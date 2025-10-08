@@ -1,0 +1,13 @@
+.env
+__pycache__/
+.venv/
+uv.lock
+
+
+
+# dev artifacts
+api.log
+api.pid
+bot.log
+bot.pid
+*.egg-info/
