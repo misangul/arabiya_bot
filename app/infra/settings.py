@@ -11,8 +11,9 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = "CHANGEME"
     # Backend URL the bot will call
     BACKEND_URL: str = "http://localhost:8000"
-    # Prompts & memory
+    # Prompts, lessons & memory
     PROMPTS_DIR: str = "app/core/prompts"
+    LESSONS_DIR: str = "app/core/lessons"
     MEMORY_MAX_MESSAGES: int = 20  # keep last N messages per user
 
 

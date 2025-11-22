@@ -13,8 +13,14 @@ class ChatHttpClient:
         r = await self._client.post("/reset", params={"user_id": user_id})
         r.raise_for_status()
 
-    async def chat(self, *, model: str, user_id: str, text: str) -> dict:
-        payload = {"model": model, "user_id": user_id, "messages": [{"role": "user", "content": text}]}
+    async def chat(self, *, model: str, user_id: str, text: str, lesson: int | None = None) -> dict:
+        payload = {
+            "model": model,
+            "user_id": user_id,
+            "messages": [{"role": "user", "content": text}],
+        }
+        if lesson is not None:
+            payload["lesson"] = lesson
         r = await self._client.post("/chat", json=payload)
         r.raise_for_status()
         return r.json()

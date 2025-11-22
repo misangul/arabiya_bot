@@ -1,7 +1,15 @@
 from fastapi import APIRouter, HTTPException, Query
+
 from app.core.service import ChatOrchestrator
 from app.core.schemas import ChatRequest, ChatResponse
-from app.infra.memory import get_history, append_turn, reset_history
+from app.core.lessons import load_lesson_prompt
+from app.infra.memory import (
+    get_history,
+    append_turn,
+    reset_history,
+    set_lesson,
+    get_lesson,
+)
 from app.infra.settings import settings
 
 
@@ -27,8 +35,21 @@ def build_router(orchestrator: ChatOrchestrator) -> APIRouter:
             new_user_msg = {"role": "user", "content": req.messages[-1].content}
             messages = history + [new_user_msg]
 
-            # Call orchestrator (adds system prompt if configured)
-            raw = await orchestrator.chat(model=req.model, messages=messages)
+            # Optional lesson change for this turn
+            if req.lesson is not None:
+                if not (1 <= req.lesson <= 99):
+                    raise HTTPException(status_code=422, detail="lesson must be between 1 and 99")
+                set_lesson(req.user_id, req.lesson)
+
+            current_lesson = get_lesson(req.user_id)
+            lesson_prompt = load_lesson_prompt(current_lesson) if current_lesson is not None else None
+
+            # Call orchestrator (adds base system prompt + optional lesson prompt)
+            raw = await orchestrator.chat(
+                model=req.model,
+                messages=messages,
+                lesson_prompt=lesson_prompt,
+            )
 
             # Normalize provider response
             choice = (raw.get("choices") or [{}])[0]
@@ -36,8 +57,18 @@ def build_router(orchestrator: ChatOrchestrator) -> APIRouter:
             usage = raw.get("usage")
 
             # Persist to in-memory history
-            append_turn(req.user_id, "user", new_user_msg["content"], settings.MEMORY_MAX_MESSAGES)
-            append_turn(req.user_id, "assistant", content, settings.MEMORY_MAX_MESSAGES)
+            append_turn(
+                req.user_id,
+                "user",
+                new_user_msg["content"],
+                settings.MEMORY_MAX_MESSAGES,
+            )
+            append_turn(
+                req.user_id,
+                "assistant",
+                content,
+                settings.MEMORY_MAX_MESSAGES,
+            )
 
             return {"content": content, "usage": usage}
         except HTTPException:
